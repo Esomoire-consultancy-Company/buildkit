@@ -12,8 +12,17 @@ ARG STARGZ_SNAPSHOTTER_VERSION=v0.15.1
 ARG NERDCTL_VERSION=v1.6.2
 ARG DNSNAME_VERSION=v1.3.1
 ARG NYDUS_VERSION=v2.2.4
+# minio/minio and minio/mc Docker Hub images were removed upstream; they are built
+# from pinned source commits instead. See docs/dependency-custody/register.json
 ARG MINIO_VERSION=RELEASE.2022-05-03T20-36-08Z
+ARG MINIO_COMMIT=46de9ac03eece18d0152c0484141c4b9c6cdcecc
 ARG MINIO_MC_VERSION=RELEASE.2022-05-04T06-07-55Z
+ARG MINIO_MC_COMMIT=5619a78ead66ba651bcbc36df61ef892e470b8ea
+# minio of this vintage does not link with Go >= 1.23 (x/net syscall linkname)
+ARG MINIO_GO_IMAGE=golang:1.18-alpine3.16@sha256:72b8e333fe603b041e2666c497693aa83446b7038da6603f836cddf2a988724a
+ARG GOCOVMERGE_VERSION=v0.0.0-20160331181800-b5bfa59ec0ad
+# gocovmerge has no go.mod; x/tools must be pinned to stay compatible with GO_VERSION
+ARG GOCOVMERGE_XTOOLS_VERSION=v0.29.0
 ARG AZURITE_VERSION=3.33.0
 ARG GOTESTSUM_VERSION=v1.9.0
 ARG DELVE_VERSION=v1.23.1
@@ -25,8 +34,18 @@ ARG BUILDKIT_DEBUG
 ARG EXPORT_BASE=alpine
 
 # minio for s3 integration tests
-FROM minio/minio:${MINIO_VERSION} AS minio
-FROM minio/mc:${MINIO_MC_VERSION} AS minio-mc
+FROM ${MINIO_GO_IMAGE} AS minio-build-base
+RUN apk add --no-cache git
+
+FROM minio-build-base AS minio
+ARG MINIO_COMMIT
+RUN git clone -q https://github.com/minio/minio /src && git -C /src checkout -q ${MINIO_COMMIT} && \
+  cd /src && CGO_ENABLED=0 go build -trimpath -o /opt/bin/minio .
+
+FROM minio-build-base AS minio-mc
+ARG MINIO_MC_COMMIT
+RUN git clone -q https://github.com/minio/mc /src && git -C /src checkout -q ${MINIO_MC_COMMIT} && \
+  cd /src && CGO_ENABLED=0 go build -trimpath -o /usr/bin/mc .
 
 # xx is a helper for cross-compilation
 FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
@@ -316,11 +335,17 @@ RUN mkdir -p /out/nydus-static && tar xzvf nydus-static-$NYDUS_VERSION-$TARGETOS
 
 FROM gobuild-base AS gotestsum
 ARG GOTESTSUM_VERSION
+ARG GOCOVMERGE_VERSION
+ARG GOCOVMERGE_XTOOLS_VERSION
 ARG TARGETPLATFORM
 RUN --mount=target=/root/.cache,type=cache <<EOT
   set -ex
   xx-go install "gotest.tools/gotestsum@${GOTESTSUM_VERSION}"
-  xx-go install "github.com/wadey/gocovmerge@latest"
+  mkdir /tmp/gocovmerge && cd /tmp/gocovmerge
+  go mod init gocovmerge-build
+  go get "github.com/wadey/gocovmerge@${GOCOVMERGE_VERSION}" "golang.org/x/tools@${GOCOVMERGE_XTOOLS_VERSION}"
+  xx-go install github.com/wadey/gocovmerge
+  cd /
   mkdir /out
   if ! xx-info is-cross; then
     /go/bin/gotestsum --version

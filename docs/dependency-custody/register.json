@@ -1,0 +1,107 @@
+{
+  "schema": "gen-inf-bk-001/dependency-custody/v1",
+  "programme": "GEN-INF-BK-001",
+  "generated_for_baseline": "42fba70d92568f143358215feba05ad72f9895fd",
+  "release_gate": "G01_HOLD",
+  "integration_status": {
+    "genesis_registration": "not_integrated",
+    "chief_warden_orchestration": "not_integrated",
+    "riveros_evidence_custody": "not_integrated",
+    "sentinel_qualification": "not_qualified"
+  },
+  "components": [
+    {
+      "id": "minio-server",
+      "version": "RELEASE.2022-05-03T20-36-08Z",
+      "consumer": "Dockerfile stage 'minio' (S3 integration tests only)",
+      "original_source": "docker.io/minio/minio:RELEASE.2022-05-03T20-36-08Z",
+      "original_source_status": "unavailable: Docker Hub API returns 404 for the tag and 'object not found' for the repository (checked 2026-12-21); quay.io mirror requires authentication (HTTP 401), so the original image digest could not be obtained",
+      "current_source": "https://github.com/minio/minio (archived)",
+      "provenance": {
+        "tag": "RELEASE.2022-05-03T20-36-08Z",
+        "tag_object": "0a10300619d92e4fc0b1c324b173c7f8199064e4",
+        "commit": "46de9ac03eece18d0152c0484141c4b9c6cdcecc"
+      },
+      "verified_digest": {
+        "upstream_image_digest": null,
+        "source_commit_sha1": "46de9ac03eece18d0152c0484141c4b9c6cdcecc",
+        "local_build_binary_sha256": "bdba50708757341d6cfa566ee727441661f6b8cdc777b1b2d9af059702e429e3",
+        "local_build_note": "linux/amd64, golang:1.18-alpine3.16@sha256:72b8e333fe603b041e2666c497693aa83446b7038da6603f836cddf2a988724a, CGO_ENABLED=0 -trimpath; informational, not an upstream-published checksum"
+      },
+      "licence": "AGPL-3.0 (GitHub repository metadata); used as a test-time helper binary, never distributed in release artifacts",
+      "toolchain_compatibility": {
+        "builds_with": "go1.18 (alpine3.16)",
+        "fails_with": "go1.23: link error 'golang.org/x/net/internal/socket: invalid reference to syscall.recvmsg'"
+      },
+      "validation_status": "built_and_smoke_tested_locally: /minio/health/live returned 200; mc connected. Full S3 integration suite NOT run; no Sentinel qualification",
+      "replacement_history": [
+        {"date": "2026-12-21", "from": "docker.io/minio/minio image", "to": "pinned-commit source build", "reason": "BK-INC-001: image no longer retrievable"}
+      ],
+      "known_limitations": [
+        "Upstream repository archived; no security fixes",
+        "Original image digest unobtainable, so byte equivalence with the original image is unproven",
+        "Only linux/amd64 smoke-tested locally"
+      ]
+    },
+    {
+      "id": "minio-mc",
+      "version": "RELEASE.2022-05-04T06-07-55Z",
+      "consumer": "Dockerfile stage 'minio-mc' (S3 integration tests only)",
+      "original_source": "docker.io/minio/mc:RELEASE.2022-05-04T06-07-55Z",
+      "original_source_status": "unavailable: Docker Hub API returns 404; quay.io requires authentication",
+      "current_source": "https://github.com/minio/mc (archived)",
+      "provenance": {
+        "tag": "RELEASE.2022-05-04T06-07-55Z",
+        "tag_object": "f3851161cea2c698abeacf01f9f12e27f742469c",
+        "commit": "5619a78ead66ba651bcbc36df61ef892e470b8ea"
+      },
+      "verified_digest": {
+        "upstream_image_digest": null,
+        "source_commit_sha1": "5619a78ead66ba651bcbc36df61ef892e470b8ea",
+        "local_build_binary_sha256": "2dc5d2f066fe499a38d155bf2944406dfb64a4d29cb9d62a9ac923ceaed95157",
+        "local_build_note": "same builder as minio-server"
+      },
+      "licence": "AGPL-3.0 (GitHub repository metadata); test-time only",
+      "toolchain_compatibility": {"builds_with": "go1.18 (alpine3.16)", "fails_with": "not tested on go1.23"},
+      "validation_status": "built_and_smoke_tested_locally: alias set against local minio succeeded. Full S3 integration suite NOT run",
+      "replacement_history": [
+        {"date": "2026-12-21", "from": "docker.io/minio/mc image", "to": "pinned-commit source build", "reason": "BK-INC-001"}
+      ],
+      "known_limitations": ["Upstream repository archived", "Original image digest unobtainable"]
+    },
+    {
+      "id": "minio-build-image",
+      "version": "golang:1.18-alpine3.16",
+      "original_source": "docker.io/library/golang",
+      "verified_digest": {"index_digest": "sha256:72b8e333fe603b041e2666c497693aa83446b7038da6603f836cddf2a988724a", "method": "docker buildx imagetools inspect, 2026-12-21"},
+      "licence": "BSD-3-Clause (Go); Alpine components per their own licences",
+      "toolchain_compatibility": {"role": "builder for minio/mc only"},
+      "validation_status": "used by successful local builds",
+      "replacement_history": [],
+      "known_limitations": ["EOL Go and Alpine versions; build-time only, not shipped"]
+    },
+    {
+      "id": "gocovmerge",
+      "version": "v0.0.0-20160331181800-b5bfa59ec0ad",
+      "original_source": "https://github.com/wadey/gocovmerge",
+      "provenance": {"commit": "b5bfa59ec0adc420475f97f89b58045c721d761c", "go_proxy": "only published version"},
+      "verified_digest": {"source_commit_sha1": "b5bfa59ec0adc420475f97f89b58045c721d761c", "go_sum": "resolved at build via GOFLAGS default checksum DB (sum.golang.org)"},
+      "licence": "BSD-2-Clause (upstream repository; not re-verified here)",
+      "toolchain_compatibility": {"requires": "no go.mod; x/tools unpinned resolved to v0.54.0 needing Go 1.26", "pinned_xtools": "golang.org/x/tools v0.29.0", "verified_with": "go1.23 (golang:1.23-alpine3.21) build of Dockerfile target 'gotestsum'"},
+      "validation_status": "builds under Go 1.23; coverage-merge runtime not exercised",
+      "replacement_history": [{"date": "2026-12-21", "from": "@latest", "to": "pinned pseudo-version + x/tools v0.29.0", "reason": "BK-INC-003"}],
+      "known_limitations": ["Unmaintained since 2016", "x/tools pin is via go get in a scratch module; no committed go.sum (relies on checksum DB)"]
+    },
+    {
+      "id": "gotestsum",
+      "version": "v1.9.0",
+      "original_source": "https://github.com/gotestyourself/gotestsum",
+      "verified_digest": {"source": "Go module proxy / checksum DB"},
+      "licence": "Apache-2.0 (upstream; not re-verified here)",
+      "toolchain_compatibility": {"verified_with": "go1.23 build of Dockerfile target 'gotestsum'"},
+      "validation_status": "builds under Go 1.23",
+      "replacement_history": [],
+      "known_limitations": ["Already version-pinned before this change; no upgrade attempted"]
+    }
+  ]
+}
